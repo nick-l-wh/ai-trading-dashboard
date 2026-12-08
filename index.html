@@ -4,31 +4,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#faf8ff">
+  <meta name="theme-color" content="#0e2444">
   <title>AI trading dashboard</title>
   <style>
 :root {
   color-scheme: light;
-  --background: #faf8ff;
+  --background: #eef3f8;
   --surface: #fff;
-  --surface-low: #f3f2fe;
-  --border: #c4c5d7;
-  --divider: #e2e1ed;
-  --text: #1a1b23;
-  --muted: #434655;
-  --primary: #0037b0;
-  --primary-soft: #dce1ff;
-  --ink-blue: #001551;
-  --secondary: #4d5b94;
+  --surface-low: #e7f1ff;
+  --border: #e3eaf1;
+  --divider: #e6edf3;
+  --text: #1c2b3a;
+  --muted: #516477;
+  --primary: #245dce;
+  --primary-soft: #dbeafe;
+  --ink-blue: #173c86;
+  --secondary: #345679;
   --success: #0f766e;
-  --success-soft: #ccfbf1;
   --error: #ba1a1a;
-  --error-soft: #ffdad6;
   --warning: #7f2500;
-  --warning-soft: #ffdbcf;
-  --heading: "Red Hat Text", system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --heading: "Segoe UI", system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
   --mono: "Spline Sans Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  font-family: "Instrument Sans", system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  font-family: var(--heading);
   font-size: 16px;
   color: var(--text);
   background: var(--background);
@@ -45,47 +42,71 @@ button, select, input { font: inherit; color: inherit; }
 button, select { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .visually-hidden, .file-input { position: absolute; clip-path: inset(50%); inline-size: 1px; block-size: 1px; overflow: hidden; white-space: nowrap; }
-.shell { width: min(1152px, calc(100% - 48px)); margin-inline: auto; }
-
-.site-header { position: sticky; inset-block-start: 0; z-index: 2; background: var(--surface); border-bottom: 1px solid var(--border); }
-.topbar { display: flex; align-items: center; min-height: 60px; gap: 24px; }
-.brand { color: var(--text); display: inline-flex; align-items: center; gap: 9px; font-weight: 700; text-decoration: none; white-space: nowrap; font-size: .9375rem; }
-.logo { width: 32px; height: 32px; flex: none; display: flex; align-items: center; justify-content: center; gap: 4px; border-radius: 8px; color: white; background: var(--primary); }
-.logo i { position: relative; width: 3px; height: 7px; background: currentColor; border-radius: 1px; }
-.logo i::before { content: ""; position: absolute; top: -3px; bottom: -3px; left: 1px; width: 1px; background: currentColor; }
-.logo i:first-child { transform: translateY(3px); }
-.logo i:nth-child(2) { height: 11px; }
-.logo i:last-child { transform: translateY(-3px); }
+.shell { width: min(1040px, calc(100% - 40px)); margin-inline: auto; }
+main.shell { margin-block: 28px 40px; }
+.site-header { background: #0e2444; color: #fff; }
+.site-header .shell { width: calc(100% - 56px); max-width: 1740px; }
+.topbar { display: flex; justify-content: space-between; align-items: center; min-height: 74px; gap: 12px; }
+.brand, .brand-group { display: inline-flex; align-items: center; gap: 12px; }
+.brand { color: inherit; font-size: clamp(1.1rem, 2.2vw, 1.4rem); font-weight: 750; letter-spacing: -.025em; text-decoration: none; }
 .group { display: flex; align-items: center; gap: 3px; }
 .group button, .indicator-controls button { border: 1px solid transparent; padding: 4px 8px; background: transparent; color: var(--muted); border-radius: 6px; font-size: .875rem; white-space: nowrap; }
 .group button:hover, .indicator-controls button:hover { background: var(--surface-low); color: var(--primary); }
-.group button[aria-pressed="true"] { background: var(--surface); color: var(--primary); border-color: var(--border); font-weight: 600; }
-.dashboard-nav { min-height: inherit; gap: 16px; align-self: stretch; }
-.dashboard-nav button, .dashboard-nav button[aria-pressed="true"] { align-self: stretch; border-radius: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 0 3px; }
-.dashboard-nav button[aria-pressed="true"] { border-bottom-color: var(--primary); }
-.topbar-actions { display: flex; gap: 12px; align-items: center; position: relative; margin-left: auto; }
-.reference { font-size: .875rem; color: var(--secondary); text-decoration: none; white-space: nowrap; }
-.reference:hover { text-decoration: underline; }
-.import-button { display: inline-flex; align-items: center; white-space: nowrap; cursor: pointer; border: 1px solid var(--primary); border-radius: 7px; background: var(--primary); color: white; font-size: .875rem; font-weight: 600; padding: 7px 10px; }
-.import-button:hover { background: #002781; }
-.topbar-actions:has(.file-input:focus-visible) .import-button { outline: 2px solid var(--primary); outline-offset: 3px; }
-
-.page-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 28px; }
-.page-head h1 { font-size: clamp(1.4rem, 2.75vw, 1.75rem); letter-spacing: -.025em; line-height: 1.2; }
-.market-dates { display: flex; align-items: center; gap: 6px; }
-.market-dates > div { display: flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
-.market-dates > div > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 7px; }
-.market-code { display: inline-grid; place-items: center; background: var(--primary-soft); color: var(--ink-blue); border-radius: 5px; padding: 3px 4px; font: 600 .6875rem var(--mono); }
-.market-code.jp { color: var(--secondary); background: var(--surface-low); }
-.market-dates b { font-size: .8125rem; }
-.market-dates time, .instrument-context time { font: .8125rem var(--mono); color: var(--muted); white-space: nowrap; }
-.demo-note { min-height: 35px; display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; padding: 7px 0; margin: 8px 0 17px; border-bottom: 1px solid var(--divider); color: var(--warning); font-size: .875rem; }
+.group button[aria-pressed="true"] { background: var(--surface-low); color: var(--primary); border-color: var(--border); font-weight: 600; }
+.screen-market { padding: 3px; border-radius: 8px; background: #16315c; }
+.screen-market button, .screen-market button[aria-pressed="true"] { border: 0; color: #d7e4f5; padding: 7px 12px; font-weight: 650; }
+.screen-market button:hover { background: #244677; color: #fff; }
+.screen-market button[aria-pressed="true"] { background: #2f6fed; color: #fff; }
+.screen-tabs { background: #fff; border-bottom: 1px solid var(--border); }
+.screen-tabs-inner { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.dashboard-nav { gap: 20px; }
+.dashboard-nav button, .dashboard-nav button[aria-pressed="true"] { border-radius: 0; border: 0; border-bottom: 2px solid transparent; background: transparent; padding: 13px 2px; font-weight: 650; }
+.dashboard-nav button[aria-pressed="true"] { border-bottom-color: #2f6fed; }
+.screen-date { color: #66788a; font-size: .875rem; white-space: nowrap; }
+.workbench-context, .back-to-results { display: none; }
+.screen-sheet { border-radius: 14px; background: white; box-shadow: 0 10px 28px #0e244414; overflow: hidden; }
+.page-head { position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 9px 12px; min-height: 65px; padding: 14px 18px; background: #2f6fed; color: white; }
+.page-head h1 { font-size: 1.25rem; letter-spacing: -.01em; font-weight: 750; }
+.market-pill { padding: 3px 10px; border-radius: 999px; background: #ffffff2e; font-size: .8125rem; white-space: nowrap; }
+.import-button { margin-left: auto; display: inline-flex; align-items: center; white-space: nowrap; cursor: pointer; border-radius: 8px; background: white; color: #1d4ed8; font-size: .875rem; font-weight: 700; padding: 8px 12px; }
+.import-button:hover { background: #eef4ff; }
+.page-head:has(.file-input:focus-visible) .import-button { outline: 2px solid #fff; outline-offset: 3px; }
+.demo-note { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 8px; padding: 10px 12px; margin: 16px 18px 0; border-radius: 8px; background: #fff4e5; color: #6a4b12; font-size: .875rem; }
 .demo-note > span:first-child { width: 7px; height: 7px; background: currentColor; border-radius: 50%; flex: none; }
-.demo-note.imported { color: var(--success); }
-.demo-note.error { color: var(--error); }
-.demo-copy { color: var(--muted); overflow-wrap: anywhere; }
+.demo-note.imported { background: var(--surface-low); color: #1e3a5f; }
+.demo-note.error { color: #8a1f1f; background: #fde8e8; }
+.demo-copy { color: inherit; overflow-wrap: anywhere; }
 
-.workspace { display: grid; align-items: start; grid-template-columns: minmax(0, 7fr) minmax(320px, 5fr); gap: 24px; padding-bottom: 32px; }
+body[data-view="workbench"] {
+  color-scheme: dark;
+  --background: #0c1420;
+  --surface: #121e2b;
+  --surface-low: #192737;
+  --border: #2a3a4a;
+  --divider: #2a3a4a;
+  --text: #eef3fa;
+  --muted: #adbdce;
+  --primary: #93bdff;
+  --primary-soft: #203b5b;
+  --ink-blue: #c7e0ff;
+  --secondary: #c1d2e5;
+  --success: #70e7b9;
+  --error: #ff9eac;
+  --warning: #f0c87b;
+  color: var(--text);
+  background: var(--background);
+  min-height: 100vh;
+}
+html:has(body[data-view="workbench"]) { background: #0c1420; }
+body[data-view="workbench"] .site-header { background: #112644; border-bottom: 1px solid #31425b; }
+body[data-view="workbench"] .topbar { min-height: 56px; }
+body[data-view="workbench"] .brand { font-size: 1.2rem; }
+body[data-view="workbench"] .screen-market, body[data-view="workbench"] .screen-tabs { display: none; }
+body[data-view="workbench"] .workbench-context, body[data-view="workbench"] .back-to-results { display: inline; color: #c1d2e5; font-size: .875rem; }
+.back-to-results { padding: 4px 0; border: none; background: transparent; white-space: nowrap; }
+.back-to-results:hover { text-decoration: underline; }
+body[data-view="workbench"] main.shell { width: min(1740px, calc(100% - 48px)); margin-block: 24px 0; }
+.workspace { display: grid; align-items: start; grid-template-columns: minmax(0, 1.65fr) minmax(325px, 1fr); gap: 16px; padding-bottom: 32px; }
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; min-width: 0; overflow: hidden; }
 .stack { display: grid; gap: 16px; min-width: 0; }
 .card { padding: 16px; }
@@ -94,24 +115,24 @@ button, select { cursor: pointer; }
 .section-head h2 span { color: var(--muted); font-weight: 500; font-size: .875rem; }
 .tag { display: inline-block; flex: none; white-space: nowrap; border-radius: 999px; padding: 4px 8px; background: var(--primary-soft); color: var(--ink-blue); font-size: .8125rem; font-weight: 600; line-height: 1.2; }
 
-.chart-panel { padding: 18px; }
-.instrument { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 0 0 14px; }
+.chart-panel { padding-bottom: 8px; }
+.instrument { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 17px 19px; }
 .instrument-context { display: flex; align-items: center; gap: 8px; margin-bottom: 7px; }
-.instrument h2 { letter-spacing: -.025em; font-size: clamp(1.75rem, 3vw, 2.25rem); line-height: 1.12; }
+.instrument h2 { letter-spacing: -.045em; font-size: clamp(2rem, 3.6vw, 3rem); line-height: 1.14; }
 .instrument-price { text-align: right; white-space: nowrap; }
 .instrument-price strong { font: 650 clamp(1.3rem, 2.3vw, 1.65rem) var(--heading); letter-spacing: -.025em; }
 .instrument-price > span { color: var(--muted); font: .8125rem var(--mono); margin-left: 5px; }
-#price-change { width: fit-content; margin: 5px 0 0 auto; border-radius: 999px; padding: 3px 8px; background: var(--success-soft); color: #115e59; font: .8125rem var(--mono); }
-#price-change.negative { background: var(--error-soft); color: #93000a; }
+#price-change { width: fit-content; margin: 5px 0 0 auto; color: var(--success); font: .8125rem var(--mono); }
+#price-change.negative { color: var(--error); }
 .muted { color: var(--muted); font-size: .875rem; margin-top: 5px; overflow-wrap: anywhere; }
-.chart-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-top: 1px solid var(--divider); padding-block: 10px; }
-#range-controls, .market-tabs, .criteria-tabs { width: fit-content; max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-low); padding: 3px; }
+.chart-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; border-block: 1px solid var(--border); padding: 7px 10px; }
+#range-controls, .market-tabs, .criteria-tabs { width: fit-content; max-width: 100%; }
 #range-controls { font-family: var(--mono); }
 .indicator-controls { display: flex; gap: 6px; }
 .indicator-controls button { border-color: var(--border); }
 .indicator-controls button[aria-pressed="true"] { background: var(--primary-soft); color: var(--ink-blue); border-color: var(--primary-soft); }
 .indicator-controls button i { display: none; }
-.chart-readout { border-radius: 8px; background: var(--surface-low); padding: 8px 10px; margin-bottom: 10px; }
+.chart-readout { padding: 8px 15px 4px; }
 .plot-info, .legend, .chart-footer { color: var(--muted); font: .8125rem/1.45 var(--mono); }
 .plot-info { overflow-wrap: anywhere; }
 .legend { display: flex; gap: 4px 12px; flex-wrap: wrap; }
@@ -119,19 +140,21 @@ button, select { cursor: pointer; }
 .legend i { display: inline-block; width: 11px; height: 2px; flex: none; }
 .overlay-legend { margin-bottom: 3px; }
 .overlay-legend b { font-weight: inherit; }
-.legend .ema5, .legend .entry { background: var(--primary); }
-.legend .ema10 { background: #aa3602; }
-.legend .ema20 { background: var(--secondary); }
-.legend .ema50, .legend .target { background: var(--success); }
-.legend .kc-band { background: #768bd0; }
-.legend .stop { background: var(--error); }
+.legend .ema5 { background: #60b4eb; }
+.legend .entry { background: #87b5fb; }
+.legend .ema10 { background: #f2c175; }
+.legend .ema20 { background: #bb9afd; }
+.legend .ema50 { background: #e082af; }
+.legend .target { background: #60e0b5; }
+.legend .kc-band { background: #6489bc; }
+.legend .stop { background: #fb8e99; }
 #plan-legend { margin-top: 8px; }
-.chart-frame { padding: 4px; border: 1px solid var(--border); border-radius: 8px; }
+.chart-frame { padding-inline: 4px; }
 canvas { display: block; width: 100%; touch-action: pan-y; }
-#price-chart { height: clamp(300px, 34vw, 390px); }
+#price-chart { height: clamp(300px, 30vw, 510px); }
 #indicator-chart { height: 136px; }
-.indicator-header { padding: 8px 0 3px; }
-.chart-footer { display: flex; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; border-top: 1px solid var(--divider); padding-top: 10px; }
+.indicator-header { padding: 8px 12px 3px; }
+.chart-footer { display: flex; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; border-top: 1px solid var(--divider); padding: 10px 14px 4px; }
 
 .count { font: .8125rem var(--mono); color: var(--muted); white-space: nowrap; }
 .watch-controls, .report-controls { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; color: var(--muted); font-size: .875rem; }
@@ -151,7 +174,7 @@ select { padding: 6px 24px 6px 8px; appearance: none; background-image: linear-g
 .watch-symbol small { font-size: .8125rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 .watch-rr { font: 600 .8125rem var(--mono); color: var(--success); }
 .watch-rr.unavailable { color: var(--muted); }
-.criteria-tabs { margin-block: 9px; }
+.criteria-tabs { margin: 0; }
 .criteria-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 7px 0; min-height: 30px; border-top: 1px solid var(--divider); font-size: .875rem; }
 .criteria-row.imported-hit { grid-template-columns: minmax(0, 1fr) auto auto auto; }
 .criteria-row b { font-weight: 600; }
@@ -160,114 +183,108 @@ select { padding: 6px 24px 6px 8px; appearance: none; background-image: linear-g
 .check-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--divider); }
 .check-row b { font-size: .9375rem; font-weight: 650; }
 .check-row p { grid-column: 1 / -1; color: var(--muted); font-size: .875rem; line-height: 1.55; }
-.check-tag { padding: 3px 8px; border-radius: 999px; white-space: nowrap; font-size: .8125rem; color: var(--secondary); background: var(--surface-low); }
-.check-tag.pass { color: #115e59; background: var(--success-soft); }
-.check-tag.fail, .check-tag.blocked { color: #93000a; background: var(--error-soft); }
-.check-tag.limited, .check-tag.review { color: var(--warning); background: var(--warning-soft); }
+.check-tag { padding: 1px 3px; white-space: nowrap; font-size: .8125rem; color: var(--secondary); }
+.check-tag.pass { color: var(--success); }
+.check-tag.fail, .check-tag.blocked { color: var(--error); }
+.check-tag.limited, .check-tag.review { color: var(--warning); }
 .playbook details { border-top: 1px solid var(--divider); padding-block: 9px; }
 .playbook summary { color: var(--primary); cursor: pointer; font-size: .875rem; }
 .playbook p { margin-top: 7px; font-size: .875rem; line-height: 1.55; color: var(--muted); }
 
 .report { padding: 0; margin-bottom: 30px; border: 0; background: transparent; border-radius: 0; overflow: visible; }
-#report-controls { margin-bottom: 14px; }
+.report { margin: 16px 18px 20px; }
 .report-controls input { padding: 6px 9px; width: min(235px, 100%); }
 .report-controls .tag { margin-left: auto; }
-.scan-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-.summary-card { min-height: 106px; padding: 13px 15px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 6px; }
-.summary-card span, .summary-card small { color: var(--muted); font-size: .875rem; }
-.summary-card strong { font: 600 clamp(1.15rem, 2.4vw, 1.55rem)/1.25 var(--heading); color: var(--primary); overflow-wrap: anywhere; }
-.scope-note { border-radius: 8px; background: var(--surface-low); color: var(--muted); padding: 10px 14px; margin-top: 12px; font-size: .875rem; }
-.scope-note:empty { display: none; }
+.scan-totals { display: flex; flex-direction: column; gap: 3px; margin-bottom: 12px; padding: 10px 14px; border-radius: 9px; background: var(--surface-low); color: #1e3a5f; font-size: .875rem; }
+.demo-note.imported:has(+ #overview-view:not([hidden])) { border-radius: 9px 9px 0 0; padding-bottom: 4px; }
+.demo-note.imported + #overview-view { margin-top: 0; }
+.demo-note.imported + #overview-view .scan-totals { border-radius: 0 0 9px 9px; padding-top: 5px; }
+.scan-totals span { font-size: .8125rem; }
+.scope-note { margin: 0 0 12px; color: var(--muted); padding: 3px 0; font-size: .875rem; }
+.scope-note summary { cursor: pointer; font-weight: 650; }
+.scope-note p { margin-top: 6px; }
 .table-scroll { overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
 .report table { width: 100%; border-collapse: collapse; text-align: left; font-size: .9375rem; }
-.report th, .report td { padding: 10px 14px; }
-.report th { color: var(--muted); background: var(--surface-low); font-size: .875rem; white-space: nowrap; }
+.report th, .report td { padding: 8px 12px; }
+.report th { color: #fff; background: #0e2444; font-size: .875rem; white-space: nowrap; }
 .report td { border-top: 1px solid var(--divider); }
 .report tbody tr:hover { background: var(--surface-low); }
 .report td:nth-last-child(2), .report th:nth-last-child(2), #results-view th:last-child, #results-view td:last-child { text-align: right; }
 .report td:nth-last-child(2), #results-view td:last-child { font-family: var(--mono); }
 .report td button { border: 0; background: transparent; color: var(--primary); padding: 0; text-align: left; font-weight: 650; }
 .report td button:hover { text-decoration: underline; }
-.report-rules { margin-bottom: 12px; padding: 10px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: .875rem; line-height: 1.5; }
-.report-rules summary { color: var(--primary); cursor: pointer; font-weight: 600; }
-.report-rules ul { margin-bottom: 2px; }
+.report-rules { margin-bottom: 12px; padding: 0 4px 5px; color: var(--muted); font-size: .875rem; line-height: 1.5; }
+.report-rules summary { color: var(--text); font-weight: 650; cursor: pointer; font-weight: 600; }
+.report-rules ul { margin: 5px 0 0; padding-left: 21px; }
 
-@media (max-width: 900px) {
-  .shell { width: calc(100% - 32px); }
-  .workspace { grid-template-columns: minmax(0, 6fr) minmax(300px, 5fr); gap: 16px; }
-  .chart-panel, .card { padding: 14px; }
-  .report { padding: 0; }
-  .legend { gap: 4px 9px; }
-}
-@media (max-width: 740px) {
-  .topbar { flex-wrap: wrap; justify-content: space-between; gap: 0 12px; padding-top: 9px; }
-  .topbar-actions { margin-left: 0; }
-  .dashboard-nav { order: 3; flex: 0 0 100%; min-height: 40px; }
-  .page-head { align-items: flex-start; flex-direction: column; padding-top: 19px; gap: 10px; }
+@media (max-width: 860px) {
   .workspace { grid-template-columns: minmax(0, 1fr); }
-  #price-chart { height: 330px; }
+  .card { padding: 14px; }
 }
-@media (max-width: 455px) {
-  .shell { width: calc(100% - 24px); }
-  .brand { font-size: .875rem; }
-  .brand .logo { width: 27px; height: 27px; }
-  .topbar-actions { gap: 7px; }
-  .reference, .import-button { font-size: .8125rem; }
-  .import-button { padding-inline: 6px; }
-  .scan-totals { grid-template-columns: 1fr; gap: 7px; }
-  .summary-card { min-height: auto; padding-block: 8px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
-  .summary-card small { grid-column: 1 / -1; }
+@media (max-width: 530px) {
+  .shell, body[data-view="workbench"] main.shell, .site-header .shell { width: calc(100% - 24px); }
+  .topbar { min-height: 58px; }
+  .brand-group { align-items: flex-start; flex-direction: column; gap: 2px; }
+  .screen-market button, .screen-market button[aria-pressed="true"] { padding-inline: 6px; }
+  .dashboard-nav { gap: 10px; }
+  .screen-date { font-size: .75rem; }
+  .page-head { padding: 12px; }
+  .demo-note, .report { margin-inline: 12px; }
+  .report-controls input { order: -1; width: 100%; }
   .report-controls .tag { margin-left: 0; }
-  .report th, .report td { padding-inline: 9px; }
+  .report th, .report td { padding-inline: 8px; }
+  .instrument { padding: 13px; }
+  .section-head { flex-wrap: wrap; }
 }
 
   </style>
 </head>
-<body>
+<body data-view="workbench">
   <header class="site-header">
     <div class="shell topbar">
-      <a class="brand" href="index.html" aria-label="AI trading dashboard 首頁"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>AI trading dashboard</a>
+      <div class="brand-group"><a class="brand" href="index.html" aria-label="AI trading dashboard 首頁">AI trading dashboard</a><span class="workbench-context">個股工作台</span></div>
+      <div class="group screen-market" id="screen-market" role="group" aria-label="掃描市場">
+        <button type="button" data-market="US" aria-pressed="true">US 美國</button><button type="button" data-market="JP" aria-pressed="false">JP 日本</button>
+      </div>
+      <button type="button" class="back-to-results" id="back-to-results">返回掃描結果</button>
+    </div>
+    <div class="screen-tabs">
+      <div class="shell screen-tabs-inner">
       <nav class="group dashboard-nav" id="view-controls" aria-label="看板頁面">
-        <button type="button" data-view="overview" aria-pressed="false">策略總覽</button>
-        <button type="button" data-view="results" aria-pressed="false">掃描結果</button>
-        <button type="button" data-view="workbench" aria-pressed="true">個股圖表</button>
+        <button type="button" data-view="overview" aria-pressed="false">Your Scans</button>
+        <button type="button" data-view="results" aria-pressed="false">Scan Results</button>
       </nav>
-      <div class="topbar-actions">
-        <a class="reference" href="https://nick-l-wh.github.io/jp-us-screener/" target="_blank" rel="noopener noreferrer">原選股器</a>
-        <label class="import-button" for="scan-zip">匯入 ZIP／JSON</label>
-        <input type="file" id="scan-zip" accept=".zip,.json,application/zip,application/json" class="file-input" aria-label="匯入掃描資料">
+      <span id="screen-date" class="screen-date"></span>
       </div>
     </div>
   </header>
   <main class="shell">
+    <div class="screen-sheet" id="scan-sheet" hidden>
     <div class="page-head">
-      <h1 id="view-heading">個股工作台</h1>
-      <div class="market-dates" aria-label="市場資料日期">
-        <div><span class="market-code">US</span><div><b>美股</b><time id="date-us" datetime="2026-11-27">2026.11.27</time></div></div>
-        <div><span class="market-code jp">JP</span><div><b>日股</b><time id="date-jp" datetime="2026-11-30">2026.11.30</time></div></div>
-      </div>
+      <h1 id="view-heading">Your Scans</h1>
+      <span class="market-pill" id="screen-market-name">美國市場 (USD)</span>
+      <label class="import-button" for="scan-zip">匯入 ZIP／JSON</label>
+      <input type="file" id="scan-zip" accept=".zip,.json,application/zip,application/json" class="file-input" aria-label="匯入掃描資料">
     </div>
     <div class="demo-note" id="data-note" role="status"><span aria-hidden="true"></span><strong id="data-mode">示範資料</strong><span class="demo-copy" id="data-message">合成行情及固定評估時間，供操作預覽。</span></div>
-    <div class="report-controls" id="report-controls" hidden>
-      <label for="report-market">掃描市場</label><select id="report-market"><option value="US">美股（USD）</option><option value="JP">日股（JPY）</option></select>
-    </div>
     <section class="panel card report" id="overview-view" aria-labelledby="overview-heading" hidden>
       <h2 id="overview-heading" class="visually-hidden">策略命中摘要</h2>
       <div id="scan-totals" class="scan-totals"></div>
-      <div class="table-scroll"><table><thead><tr><th scope="col">掃描策略</th><th scope="col">命中數</th><th scope="col">條件／排序</th></tr></thead><tbody id="scan-overview"></tbody></table></div>
-      <p id="scan-universe" class="scope-note"></p>
+      <details class="scope-note" id="coverage"><summary>覆蓋範圍與限制</summary><p id="scan-universe"></p></details>
+      <div class="table-scroll"><table><thead><tr><th scope="col">SCAN NAME</th><th scope="col">MATCHES</th><th scope="col">MARKET RULE / SORT</th></tr></thead><tbody id="scan-overview"></tbody></table></div>
     </section>
     <section class="panel card report" id="results-view" aria-labelledby="results-heading" hidden>
       <h2 id="results-heading" class="visually-hidden">命中股票</h2>
+      <details class="report-rules" open><summary>掃描條件</summary><ul id="result-rules"></ul></details>
       <div class="report-controls">
         <select id="result-scan" aria-label="掃描策略"></select>
         <input id="result-search" type="search" aria-label="搜尋代號或名稱" placeholder="搜尋代號或名稱">
         <select id="result-sort" aria-label="排序"><option value="source">策略原排序</option><option value="rank">技術排名</option><option value="volume">成交量</option></select>
         <span class="tag" id="results-count" aria-live="polite"></span>
       </div>
-      <details class="report-rules"><summary>掃描條件</summary><ul id="result-rules"></ul></details>
       <div class="table-scroll"><table><thead><tr><th scope="col">代號</th><th scope="col">名稱</th><th scope="col">成交量</th><th scope="col">技術排名</th></tr></thead><tbody id="scan-results"></tbody></table></div>
     </section>
+    </div>
     <div class="workspace" id="workbench-view">
       <section class="panel chart-panel" aria-label="個股圖表">
         <div class="instrument">
@@ -302,9 +319,8 @@ select { padding: 6px 24px 6px 8px; appearance: none; background-image: linear-g
       </section>
       <div class="stack">
         <section class="panel card" aria-labelledby="criteria-heading">
-          <div class="section-head"><h2 id="criteria-heading">Criteria <span>條件檢核</span></h2><span id="active-ticker" class="tag"></span></div>
+          <div class="section-head"><h2 id="criteria-heading">Criteria <span>條件檢核</span></h2><div class="group criteria-tabs" id="frame-controls" role="group" aria-label="條件框架"><button type="button" data-frame="A" aria-pressed="true">A · 順勢</button><button type="button" data-frame="B" aria-pressed="false">B · 反轉</button></div></div>
           <div id="scan-hits"></div>
-          <div class="group criteria-tabs" id="frame-controls" role="group" aria-label="條件框架"><button type="button" data-frame="A" aria-pressed="true">A · 順勢</button><button type="button" data-frame="B" aria-pressed="false">B · 反轉</button></div>
           <p class="empty" id="criteria-date"></p>
           <div id="criteria-list"></div>
           <div class="playbook" id="playbook-a">
@@ -404,9 +420,9 @@ function addIndicators(bars) {
 
 
 const color = {
-  grid: '#e2e1ed', faint: '#efeff8', text: '#434655', up: '#0f766e', down: '#ba1a1a',
-  entry: '#0037b0', stop: '#ba1a1a', target: '#0f766e', ema5: '#0037b0', ema10: '#aa3602', ema20: '#4d5b94', ema50: '#0f766e', kc: '#768bd0',
-  crosshair: '#747686', channelFill: 'rgba(220,225,255,.52)', upFill: 'rgba(15,118,110,.50)', downFill: 'rgba(186,26,26,.47)',
+  grid: '#263646', faint: '#213141', text: '#adbdce', up: '#60cdb4', down: '#ee7088',
+  entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', ema50: '#e082af', kc: '#6489bc',
+  crosshair: '#8ea5bb', channelFill: 'rgba(100,137,188,.06)', upFill: 'rgba(96,205,180,.49)', downFill: 'rgba(238,112,136,.54)',
 };
 
 function surface(canvas) {
@@ -422,7 +438,7 @@ function surface(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(resolution, 0, 0, resolution, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  ctx.font = '12px "Spline Sans Mono", ui-monospace, Menlo, monospace';
+  ctx.font = '12px system-ui, sans-serif';
   ctx.textBaseline = 'middle';
   return { ctx, width, height };
 }
@@ -520,10 +536,14 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
   const candleWidth = Math.max(1, Math.min(9, plot.step * 0.66));
   bars.forEach((bar, index) => {
     const x = plot.x(index);
-    const fill = bar.close >= bar.open ? color.up : color.down;
+    const rising = bar.close >= bar.open;
+    const fill = rising ? color.up : color.down;
+    const top = Math.min(plot.y(bar.open), plot.y(bar.close));
+    const height = Math.max(1, Math.abs(plot.y(bar.open) - plot.y(bar.close)));
     line(ctx, x, plot.y(bar.high), x, plot.y(bar.low), fill);
-    ctx.fillStyle = fill;
-    ctx.fillRect(x - candleWidth / 2, Math.min(plot.y(bar.open), plot.y(bar.close)), candleWidth, Math.max(1, Math.abs(plot.y(bar.open) - plot.y(bar.close))));
+    ctx.fillStyle = rising && height > 2 ? '#121e2b' : fill;
+    ctx.fillRect(x - candleWidth / 2, top, candleWidth, height);
+    if (rising && height > 2) ctx.strokeRect(x - candleWidth / 2, top, candleWidth, height);
   });
 
   if (showEma || showChannel) trend(ctx, bars, plot, (bar) => bar.ema20, color.ema20);
@@ -542,7 +562,7 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
     ctx.beginPath();
     ctx.roundRect(plot.right + 3, labelY - 8, width, 16, 3);
     ctx.fill();
-    label(ctx, text, plot.right + 8, labelY, '#fff');
+    label(ctx, text, plot.right + 8, labelY, '#0c1420');
     if (name === 'Target' && plot.step > 4) label(ctx, name, plot.left + 3, y - 10, stroke);
     previousY = labelY;
   }
@@ -1134,10 +1154,12 @@ const scanNotes = {
 };
 
 function showView(next) {
+  if (next !== view) window.scrollTo(0, 0);
   view = next;
-  $('view-heading').textContent = { overview: '策略總覽', results: '掃描結果', workbench: '個股工作台' }[next];
+  document.body.dataset.view = next;
+  $('scan-sheet').hidden = next === 'workbench';
+  if (next !== 'workbench') $('view-heading').textContent = next === 'overview' ? 'Your Scans' : 'Scan Results';
   for (const name of ['overview', 'results', 'workbench']) $(`${name}-view`).hidden = next !== name;
-  $('report-controls').hidden = next === 'workbench';
   updatePressed('view-controls', 'view', (name) => name === next);
   if (next === 'workbench') refreshCharts();
   else renderReports();
@@ -1169,15 +1191,16 @@ function renderReports() {
     return { id, name, count };
   });
   const date = publication?.markets[reportMarket]?.date ?? stocks[0]?.date;
+  $('screen-date').textContent = `${reportMarket} 日期：${date ?? '—'}`;
+  $('screen-market-name').textContent = reportMarket === 'US' ? '美國市場 (USD)' : '日本市場 (JPY)';
+  updatePressed('screen-market', 'market', (value) => value === reportMarket);
   const total = counts.reduce((sum, scan) => sum + scan.count, 0);
   const top = counts.reduce((best, scan) => scan.count > best.count ? scan : best);
-  const summaries = [['掃描命中', integers.format(total), `${stocks.length} 隻去重候選`], ['最多命中策略', top.count ? top.name : '—', top.count ? `${top.count} 筆命中` : ''], ['掃描策略', `${counts.length} 組`, date ?? '']];
-  $('scan-totals').replaceChildren(...summaries.map(([label, value, note]) => {
-    const card = makeElement('div', '', 'summary-card');
-    card.append(makeElement('span', label), makeElement('strong', value), makeElement('small', note));
-    return card;
-  }));
+  const summary = [`已使用 ${counts.length} 組掃描`, `${integers.format(total)} 筆命中 · ${stocks.length} 隻去重候選`];
+  if (top.count) summary.push(`最多命中：${top.name}（${top.count}）`);
+  $('scan-totals').replaceChildren(makeElement('strong', summary[0]), makeElement('span', summary.slice(1).join('  ｜  ')));
   const coverage = publication?.markets[reportMarket]?.coverage;
+  $('coverage').hidden = coverage == null;
   $('scan-universe').textContent = coverage == null ? '' : `${reportMarket === 'US' ? 'Russell 1000（IWB 持股代理）' : 'TOPIX 500'} · 本次計算 ${integers.format(coverage)} 檔 · 技術排名在各指數內計算（非官方）`;
   $('scan-overview').replaceChildren(...counts.map(({ id, name, count }) => reportRow([
     reportButton(name, 'scan', id), integers.format(count), publication ? scanNotes[id] : '—',
@@ -1266,7 +1289,6 @@ function renderStock() {
   $('company').textContent = stock.name;
   $('last-price').textContent = formatPrice(stock.close);
   $('quote-currency').textContent = stock.currency;
-  $('active-ticker').textContent = stock.symbol;
   const change = stock.close - stock.previous;
   const sign = change >= 0 ? '+' : '−';
   $('price-change').textContent = `${sign}${formatPrice(Math.abs(change))} (${sign}${Math.abs(change / stock.previous * 100).toFixed(2)}%)`;
@@ -1321,7 +1343,7 @@ async function importArchive(file) {
   try {
     const dataset = file.name.endsWith('.json.gz') ? loadPublishedSnapshot(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json())
       : file.name.endsWith('.json') ? loadPublishedSnapshot(JSON.parse(await file.text())) : await loadScanZip(file);
-    const { stocks, dates, breadth, hitCount } = dataset;
+    const { stocks, breadth, hitCount } = dataset;
     publication = dataset.publication ?? null;
     universe = stocks;
     marketBreadth = breadth;
@@ -1329,12 +1351,6 @@ async function importArchive(file) {
     strategy = 'all';
     updatePressed('market-controls', 'market', (key) => key === market);
     strategyOptions();
-    for (const key of ['US', 'JP']) {
-      const date = $(`date-${key.toLowerCase()}`);
-      date.textContent = dates[key]?.replaceAll('-', '.') ?? '未提供';
-      if (dates[key]) date.dateTime = dates[key];
-      else date.removeAttribute('datetime');
-    }
     $('watch-metric').textContent = '技術排名';
     const ticker = new URLSearchParams(window.location.hash.slice(1)).get('ticker');
     selectStock(stocks.find((item) => item.symbol === ticker) ?? stocks[0]);
@@ -1353,7 +1369,8 @@ async function importArchive(file) {
 strategyOptions();
 $('result-scan').replaceChildren(...Object.entries(scanNames).map(([id, name]) => new Option(name, id)));
 group('view-controls', 'view', showView);
-$('report-market').addEventListener('change', (event) => { reportMarket = event.target.value; renderReports(); });
+group('screen-market', 'market', (value) => { reportMarket = value; renderReports(); });
+$('back-to-results').addEventListener('click', () => { reportMarket = stock.market; showView('results'); });
 for (const id of ['result-scan', 'result-sort', 'result-search']) $(id).addEventListener('input', renderReports);
 group('scan-overview', 'scan', (id) => { $('result-scan').value = id; $('result-search').value = ''; showView('results'); });
 group('scan-results', 'symbol', (symbol) => {
@@ -1401,6 +1418,7 @@ group('pane-controls', 'pane', (value) => {
 });
 renderWatch();
 renderStock();
+showView(requested ? 'workbench' : 'overview');
 const embeddedZip = $('embedded-scan-zip');
 if (embeddedZip) {
   const bytes = Uint8Array.from(atob(embeddedZip.textContent.trim()), (character) => character.charCodeAt(0));

@@ -1,7 +1,7 @@
 const color = {
-  grid: '#e2e1ed', faint: '#efeff8', text: '#434655', up: '#0f766e', down: '#ba1a1a',
-  entry: '#0037b0', stop: '#ba1a1a', target: '#0f766e', ema5: '#0037b0', ema10: '#aa3602', ema20: '#4d5b94', ema50: '#0f766e', kc: '#768bd0',
-  crosshair: '#747686', channelFill: 'rgba(220,225,255,.52)', upFill: 'rgba(15,118,110,.50)', downFill: 'rgba(186,26,26,.47)',
+  grid: '#263646', faint: '#213141', text: '#adbdce', up: '#60cdb4', down: '#ee7088',
+  entry: '#87b5fb', stop: '#fb8e99', target: '#60e0b5', ema5: '#60b4eb', ema10: '#f2c175', ema20: '#bb9afd', ema50: '#e082af', kc: '#6489bc',
+  crosshair: '#8ea5bb', channelFill: 'rgba(100,137,188,.06)', upFill: 'rgba(96,205,180,.49)', downFill: 'rgba(238,112,136,.54)',
 };
 
 function surface(canvas) {
@@ -17,7 +17,7 @@ function surface(canvas) {
   const ctx = canvas.getContext('2d');
   ctx.setTransform(resolution, 0, 0, resolution, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  ctx.font = '12px "Spline Sans Mono", ui-monospace, Menlo, monospace';
+  ctx.font = '12px system-ui, sans-serif';
   ctx.textBaseline = 'middle';
   return { ctx, width, height };
 }
@@ -115,10 +115,14 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
   const candleWidth = Math.max(1, Math.min(9, plot.step * 0.66));
   bars.forEach((bar, index) => {
     const x = plot.x(index);
-    const fill = bar.close >= bar.open ? color.up : color.down;
+    const rising = bar.close >= bar.open;
+    const fill = rising ? color.up : color.down;
+    const top = Math.min(plot.y(bar.open), plot.y(bar.close));
+    const height = Math.max(1, Math.abs(plot.y(bar.open) - plot.y(bar.close)));
     line(ctx, x, plot.y(bar.high), x, plot.y(bar.low), fill);
-    ctx.fillStyle = fill;
-    ctx.fillRect(x - candleWidth / 2, Math.min(plot.y(bar.open), plot.y(bar.close)), candleWidth, Math.max(1, Math.abs(plot.y(bar.open) - plot.y(bar.close))));
+    ctx.fillStyle = rising && height > 2 ? '#121e2b' : fill;
+    ctx.fillRect(x - candleWidth / 2, top, candleWidth, height);
+    if (rising && height > 2) ctx.strokeRect(x - candleWidth / 2, top, candleWidth, height);
   });
 
   if (showEma || showChannel) trend(ctx, bars, plot, (bar) => bar.ema20, color.ema20);
@@ -137,7 +141,7 @@ function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
     ctx.beginPath();
     ctx.roundRect(plot.right + 3, labelY - 8, width, 16, 3);
     ctx.fill();
-    label(ctx, text, plot.right + 8, labelY, '#fff');
+    label(ctx, text, plot.right + 8, labelY, '#0c1420');
     if (name === 'Target' && plot.step > 4) label(ctx, name, plot.left + 3, y - 10, stroke);
     previousY = labelY;
   }

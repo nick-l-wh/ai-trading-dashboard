@@ -63,10 +63,12 @@ const scanNotes = {
 };
 
 function showView(next) {
+  if (next !== view) window.scrollTo(0, 0);
   view = next;
-  $('view-heading').textContent = { overview: '策略總覽', results: '掃描結果', workbench: '個股工作台' }[next];
+  document.body.dataset.view = next;
+  $('scan-sheet').hidden = next === 'workbench';
+  if (next !== 'workbench') $('view-heading').textContent = next === 'overview' ? 'Your Scans' : 'Scan Results';
   for (const name of ['overview', 'results', 'workbench']) $(`${name}-view`).hidden = next !== name;
-  $('report-controls').hidden = next === 'workbench';
   updatePressed('view-controls', 'view', (name) => name === next);
   if (next === 'workbench') refreshCharts();
   else renderReports();
@@ -98,15 +100,16 @@ function renderReports() {
     return { id, name, count };
   });
   const date = publication?.markets[reportMarket]?.date ?? stocks[0]?.date;
+  $('screen-date').textContent = `${reportMarket} 日期：${date ?? '—'}`;
+  $('screen-market-name').textContent = reportMarket === 'US' ? '美國市場 (USD)' : '日本市場 (JPY)';
+  updatePressed('screen-market', 'market', (value) => value === reportMarket);
   const total = counts.reduce((sum, scan) => sum + scan.count, 0);
   const top = counts.reduce((best, scan) => scan.count > best.count ? scan : best);
-  const summaries = [['掃描命中', integers.format(total), `${stocks.length} 隻去重候選`], ['最多命中策略', top.count ? top.name : '—', top.count ? `${top.count} 筆命中` : ''], ['掃描策略', `${counts.length} 組`, date ?? '']];
-  $('scan-totals').replaceChildren(...summaries.map(([label, value, note]) => {
-    const card = makeElement('div', '', 'summary-card');
-    card.append(makeElement('span', label), makeElement('strong', value), makeElement('small', note));
-    return card;
-  }));
+  const summary = [`已使用 ${counts.length} 組掃描`, `${integers.format(total)} 筆命中 · ${stocks.length} 隻去重候選`];
+  if (top.count) summary.push(`最多命中：${top.name}（${top.count}）`);
+  $('scan-totals').replaceChildren(makeElement('strong', summary[0]), makeElement('span', summary.slice(1).join('  ｜  ')));
   const coverage = publication?.markets[reportMarket]?.coverage;
+  $('coverage').hidden = coverage == null;
   $('scan-universe').textContent = coverage == null ? '' : `${reportMarket === 'US' ? 'Russell 1000（IWB 持股代理）' : 'TOPIX 500'} · 本次計算 ${integers.format(coverage)} 檔 · 技術排名在各指數內計算（非官方）`;
   $('scan-overview').replaceChildren(...counts.map(({ id, name, count }) => reportRow([
     reportButton(name, 'scan', id), integers.format(count), publication ? scanNotes[id] : '—',
@@ -195,7 +198,6 @@ function renderStock() {
   $('company').textContent = stock.name;
   $('last-price').textContent = formatPrice(stock.close);
   $('quote-currency').textContent = stock.currency;
-  $('active-ticker').textContent = stock.symbol;
   const change = stock.close - stock.previous;
   const sign = change >= 0 ? '+' : '−';
   $('price-change').textContent = `${sign}${formatPrice(Math.abs(change))} (${sign}${Math.abs(change / stock.previous * 100).toFixed(2)}%)`;
@@ -250,7 +252,7 @@ async function importArchive(file) {
   try {
     const dataset = file.name.endsWith('.json.gz') ? loadPublishedSnapshot(await new Response(file.stream().pipeThrough(new DecompressionStream('gzip'))).json())
       : file.name.endsWith('.json') ? loadPublishedSnapshot(JSON.parse(await file.text())) : await loadScanZip(file);
-    const { stocks, dates, breadth, hitCount } = dataset;
+    const { stocks, breadth, hitCount } = dataset;
     publication = dataset.publication ?? null;
     universe = stocks;
     marketBreadth = breadth;
@@ -258,12 +260,6 @@ async function importArchive(file) {
     strategy = 'all';
     updatePressed('market-controls', 'market', (key) => key === market);
     strategyOptions();
-    for (const key of ['US', 'JP']) {
-      const date = $(`date-${key.toLowerCase()}`);
-      date.textContent = dates[key]?.replaceAll('-', '.') ?? '未提供';
-      if (dates[key]) date.dateTime = dates[key];
-      else date.removeAttribute('datetime');
-    }
     $('watch-metric').textContent = '技術排名';
     const ticker = new URLSearchParams(window.location.hash.slice(1)).get('ticker');
     selectStock(stocks.find((item) => item.symbol === ticker) ?? stocks[0]);
@@ -282,7 +278,8 @@ async function importArchive(file) {
 strategyOptions();
 $('result-scan').replaceChildren(...Object.entries(scanNames).map(([id, name]) => new Option(name, id)));
 group('view-controls', 'view', showView);
-$('report-market').addEventListener('change', (event) => { reportMarket = event.target.value; renderReports(); });
+group('screen-market', 'market', (value) => { reportMarket = value; renderReports(); });
+$('back-to-results').addEventListener('click', () => { reportMarket = stock.market; showView('results'); });
 for (const id of ['result-scan', 'result-sort', 'result-search']) $(id).addEventListener('input', renderReports);
 group('scan-overview', 'scan', (id) => { $('result-scan').value = id; $('result-search').value = ''; showView('results'); });
 group('scan-results', 'symbol', (symbol) => {
@@ -330,6 +327,7 @@ group('pane-controls', 'pane', (value) => {
 });
 renderWatch();
 renderStock();
+showView(requested ? 'workbench' : 'overview');
 const embeddedZip = $('embedded-scan-zip');
 if (embeddedZip) {
   const bytes = Uint8Array.from(atob(embeddedZip.textContent.trim()), (character) => character.charCodeAt(0));
