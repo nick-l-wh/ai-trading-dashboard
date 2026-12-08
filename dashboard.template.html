@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#faf8ff">
+  <title>AI trading dashboard</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="dashboard.mjs"></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="shell topbar">
+      <a class="brand" href="index.html" aria-label="AI trading dashboard 首頁"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>AI trading dashboard</a>
+      <nav class="group dashboard-nav" id="view-controls" aria-label="看板頁面">
+        <button type="button" data-view="overview" aria-pressed="false">策略總覽</button>
+        <button type="button" data-view="results" aria-pressed="false">掃描結果</button>
+        <button type="button" data-view="workbench" aria-pressed="true">個股圖表</button>
+      </nav>
+      <div class="topbar-actions">
+        <a class="reference" href="https://nick-l-wh.github.io/jp-us-screener/" target="_blank" rel="noopener noreferrer">原選股器</a>
+        <label class="import-button" for="scan-zip">匯入 ZIP／JSON</label>
+        <input type="file" id="scan-zip" accept=".zip,.json,application/zip,application/json" class="file-input" aria-label="匯入掃描資料">
+      </div>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="page-head">
+      <h1 id="view-heading">個股工作台</h1>
+      <div class="market-dates" aria-label="市場資料日期">
+        <div><span class="market-code">US</span><div><b>美股</b><time id="date-us" datetime="2026-11-27">2026.11.27</time></div></div>
+        <div><span class="market-code jp">JP</span><div><b>日股</b><time id="date-jp" datetime="2026-11-30">2026.11.30</time></div></div>
+      </div>
+    </div>
+    <div class="demo-note" id="data-note" role="status"><span aria-hidden="true"></span><strong id="data-mode">示範資料</strong><span class="demo-copy" id="data-message">合成行情及固定評估時間，供操作預覽。</span></div>
+    <div class="report-controls" id="report-controls" hidden>
+      <label for="report-market">掃描市場</label><select id="report-market"><option value="US">美股（USD）</option><option value="JP">日股（JPY）</option></select>
+    </div>
+    <section class="panel card report" id="overview-view" aria-labelledby="overview-heading" hidden>
+      <h2 id="overview-heading" class="visually-hidden">策略命中摘要</h2>
+      <div id="scan-totals" class="scan-totals"></div>
+      <div class="table-scroll"><table><thead><tr><th scope="col">掃描策略</th><th scope="col">命中數</th><th scope="col">條件／排序</th></tr></thead><tbody id="scan-overview"></tbody></table></div>
+      <p id="scan-universe" class="scope-note"></p>
+    </section>
+    <section class="panel card report" id="results-view" aria-labelledby="results-heading" hidden>
+      <h2 id="results-heading" class="visually-hidden">命中股票</h2>
+      <div class="report-controls">
+        <select id="result-scan" aria-label="掃描策略"></select>
+        <input id="result-search" type="search" aria-label="搜尋代號或名稱" placeholder="搜尋代號或名稱">
+        <select id="result-sort" aria-label="排序"><option value="source">策略原排序</option><option value="rank">技術排名</option><option value="volume">成交量</option></select>
+        <span class="tag" id="results-count" aria-live="polite"></span>
+      </div>
+      <details class="report-rules"><summary>掃描條件</summary><ul id="result-rules"></ul></details>
+      <div class="table-scroll"><table><thead><tr><th scope="col">代號</th><th scope="col">名稱</th><th scope="col">成交量</th><th scope="col">技術排名</th></tr></thead><tbody id="scan-results"></tbody></table></div>
+    </section>
+    <div class="workspace" id="workbench-view">
+      <section class="panel chart-panel" aria-label="個股圖表">
+        <div class="instrument">
+          <div><div class="instrument-context"><span id="exchange" class="tag">NASDAQ</span><time id="instrument-date"></time></div><h2 id="ticker">NVDA</h2><div id="company" class="muted">NVIDIA</div></div>
+          <div class="instrument-price"><strong id="last-price">142.18</strong><span id="quote-currency">USD</span><div id="price-change"></div></div>
+        </div>
+        <div class="chart-toolbar">
+          <div class="group" id="range-controls" role="group" aria-label="日線顯示範圍">
+            <button type="button" data-range="22" aria-pressed="false">1M</button><button type="button" data-range="66" aria-pressed="true">3M</button><button type="button" data-range="132" aria-pressed="false">6M</button><button type="button" data-range="180" aria-pressed="false">全部</button>
+          </div>
+          <div class="indicator-controls" id="overlay-controls" role="group" aria-label="主圖指標">
+            <button type="button" data-overlay="ema" aria-pressed="true"><i></i>EMA</button><button type="button" data-overlay="kc" aria-pressed="true"><i></i>Keltner</button>
+          </div>
+        </div>
+        <div class="chart-readout">
+        <div class="legend overlay-legend" id="overlay-legend" aria-label="主圖指標圖例">
+          <span id="legend-ema5"><i class="ema5" aria-hidden="true"></i>5 EMA</span>
+          <span id="legend-ema10"><i class="ema10" aria-hidden="true"></i>10 EMA</span>
+          <span id="legend-ema20"><i class="ema20" aria-hidden="true"></i><b id="legend-center">20 EMA／Keltner 中線</b></span>
+          <span id="legend-ema50"><i class="ema50" aria-hidden="true"></i>50 EMA</span>
+          <span id="legend-kc"><i class="kc-band" aria-hidden="true"></i>Keltner 上下軌</span>
+        </div>
+        <div class="plot-info" id="plot-info" aria-live="off"></div>
+        </div>
+        <div class="chart-frame"><canvas id="price-chart" role="img" aria-label="日線蠟燭圖及交易計劃價位"></canvas></div>
+        <div class="legend" id="plan-legend" aria-label="交易價位圖例"><span><i class="entry"></i>Entry</span><span><i class="stop"></i>Stop</span><span><i class="target"></i>Target</span></div>
+        <div class="indicator-header group" id="pane-controls" role="group" aria-label="副圖指標">
+          <button type="button" data-pane="volume" aria-pressed="true">成交量</button><button type="button" data-pane="adx" aria-pressed="false">ADX / ±DI</button><button type="button" data-pane="macd" aria-pressed="false">週線 MACD</button>
+        </div>
+        <canvas id="indicator-chart" role="img" aria-label="成交量副圖"></canvas>
+        <footer class="chart-footer"><span id="chart-meta"></span><span>日線 · OHLCV</span></footer>
+      </section>
+      <div class="stack">
+        <section class="panel card" aria-labelledby="criteria-heading">
+          <div class="section-head"><h2 id="criteria-heading">Criteria <span>條件檢核</span></h2><span id="active-ticker" class="tag"></span></div>
+          <div id="scan-hits"></div>
+          <div class="group criteria-tabs" id="frame-controls" role="group" aria-label="條件框架"><button type="button" data-frame="A" aria-pressed="true">A · 順勢</button><button type="button" data-frame="B" aria-pressed="false">B · 反轉</button></div>
+          <p class="empty" id="criteria-date"></p>
+          <div id="criteria-list"></div>
+          <div class="playbook" id="playbook-a">
+            <details>
+              <summary>進場形態 · Holy Grail、First Flag、ADX Gapper</summary>
+              <p><strong>Holy Grail／First Flag</strong>。+DI &gt; 30 下，回調貼近 20 EMA。First Flag 可看 10／20 EMA。等突破前一根 K 棒高位，或日線 MACD 柱由負轉正，再確認入場。</p>
+              <p>旗身宜淺、波幅收窄、成交減少、沒有長上下影線或內部缺口，並較早突破。</p>
+              <p><strong>ADX Gapper</strong>。強升趨勢中看 Gap Down 後的買入機會。強跌趨勢中看 Gap Up，其後跌穿昨日高位才考慮做淡，停損放今日最高位。</p>
+            </details>
+            <details>
+              <summary>止損、減倉與強制離場</summary>
+              <p><strong>初始停損</strong>。設於當日最低位或形態對面極值。幅度以 ADR% 為上限，單筆風險規則為總資產的 0.25%–1%。</p>
+              <p><strong>入場後</strong>。第 3–5 日先減倉 1/3–1/2。餘倉觀察收市價跌穿 10 EMA（快股）或 20 EMA（慢股）。</p>
+              <p><strong>任一離場警號</strong>。Extended Run 後出現整段最大波幅 K 棒、3 Push Up 跌破、高位特大成交但升不上、週線死兆星新高，或 SMM 單日升 4% 檔數 &gt; 1,000。</p>
+            </details>
+          </div>
+          <div class="playbook" id="playbook-b" hidden>
+            <details>
+              <summary>Climax Reversal · Trap 確認與離場</summary>
+              <p>先等 Climax Stop Point 和反轉確認。框架 B 的入場條件獨立於 SMM、+DI &gt; 30 及週線 MACD。</p>
+              <p><strong>Bull Trap</strong>。股價假突破後在 2–4 日內跌回區間，再跌穿前日收市價才確認做淡。停損放今日高位。</p>
+              <p><strong>Bear Trap</strong>。股價假跌破後，在 2–4 日內跳回區間，或出現帶量 Gap Up。停損放 Trap 最低位。回升越快、量越大，反轉動能越強。</p>
+              <p><strong>Turtle Soup／Plus One</strong>。20 日新低後，等 Day 1 或 Day 2 收復相隔至少 3–4 個交易日的前低。原規則為在前低掛買入觸發、停損放新低下一個最小跳動單位，逾期取消。</p>
+              <p><strong>離場</strong>。目標是 20 EMA／Keltner 中線。弱勢股可在 10 EMA 先減倉。到價結束，注碼較框架 A 小。</p>
+            </details>
+          </div>
+        </section>
+        <section class="panel card" aria-labelledby="watch-heading">
+          <div class="section-head"><h2 id="watch-heading">Watch List <span>候選</span></h2><span id="watch-count" class="count"></span></div>
+          <div class="watch-controls">
+            <div class="group market-tabs" id="market-controls" role="group" aria-label="市場">
+              <button type="button" data-market="all" aria-pressed="true">全部</button><button type="button" data-market="US" aria-pressed="false">美股</button><button type="button" data-market="JP" aria-pressed="false">日股</button>
+            </div>
+            <select id="strategy-filter" aria-label="掃描策略"><option value="all">全部策略</option></select>
+          </div>
+          <div class="watch-labels" aria-hidden="true"><span>代號／策略</span><span>框架</span><span id="watch-metric">計劃 R:R</span></div>
+          <div id="watch-list" class="watch-list"></div>
+        </section>
+      </div>
+    </div>
+    <noscript>請啟用 JavaScript 使用圖表和資料匯入。</noscript>
+  </main>
+</body>
+</html>

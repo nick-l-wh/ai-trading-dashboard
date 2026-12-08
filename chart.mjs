@@ -1,0 +1,224 @@
+const color = {
+  grid: '#e2e1ed', faint: '#efeff8', text: '#434655', up: '#0f766e', down: '#ba1a1a',
+  entry: '#0037b0', stop: '#ba1a1a', target: '#0f766e', ema5: '#0037b0', ema10: '#aa3602', ema20: '#4d5b94', ema50: '#0f766e', kc: '#768bd0',
+  crosshair: '#747686', channelFill: 'rgba(220,225,255,.52)', upFill: 'rgba(15,118,110,.50)', downFill: 'rgba(186,26,26,.47)',
+};
+
+function surface(canvas) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const resolution = window.devicePixelRatio || 1;
+  const bufferWidth = Math.round(width * resolution);
+  const bufferHeight = Math.round(height * resolution);
+  if (canvas.width !== bufferWidth || canvas.height !== bufferHeight) {
+    canvas.width = bufferWidth;
+    canvas.height = bufferHeight;
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(resolution, 0, 0, resolution, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.font = '12px "Spline Sans Mono", ui-monospace, Menlo, monospace';
+  ctx.textBaseline = 'middle';
+  return { ctx, width, height };
+}
+
+function line(ctx, fromX, fromY, toX, toY, stroke, dash = []) {
+  ctx.setLineDash(dash);
+  ctx.strokeStyle = stroke;
+  ctx.beginPath();
+  ctx.moveTo(fromX, fromY);
+  ctx.lineTo(toX, toY);
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function label(ctx, text, x, y, fill = color.text) {
+  ctx.fillStyle = fill;
+  ctx.fillText(text, x, y);
+}
+
+function axis({ width, height, count, low, high, top = 12, bottom = 26 }) {
+  const left = 12;
+  const right = width - (width < 420 ? 57 : 74);
+  const inner = Math.max(1, right - left);
+  const step = inner / count;
+  return {
+    left, right, top, bottom: height - bottom, step,
+    x: (index) => left + (index + 0.5) * step,
+    y: (value) => top + (high - value) / (high - low) * (height - bottom - top),
+  };
+}
+
+function trend(ctx, bars, plot, values, stroke) {
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 1.35;
+  ctx.beginPath();
+  let active = false;
+  bars.forEach((bar, index) => {
+    const value = values(bar);
+    if (!Number.isFinite(value)) { active = false; return; }
+    if (active) ctx.lineTo(plot.x(index), plot.y(value));
+    else ctx.moveTo(plot.x(index), plot.y(value));
+    active = true;
+  });
+  ctx.stroke();
+  ctx.lineWidth = 1;
+}
+
+function dateGrid(ctx, plot, bars, showDate) {
+  const columns = (plot.right - plot.left) < 460 ? 4 : 6;
+  for (let column = 0; column < columns; column++) {
+    const index = Math.round((bars.length - 1) * (column + 0.3) / columns);
+    const x = plot.x(index);
+    line(ctx, x, plot.top, x, plot.bottom, color.faint);
+    if (showDate) label(ctx, bars[index].date.slice(5).replace('-', '/'), x - 14, plot.bottom + 12);
+  }
+}
+
+function renderPrice(canvas, bars, stock, overlays, selectedIndex, fmt) {
+  const { ctx, width, height } = surface(canvas);
+  const levels = stock.plan
+    ? [['Target', stock.plan.target, color.target], ['Entry', stock.plan.entry, color.entry], ['Stop', stock.plan.stop, color.stop]] : [];
+  const showEma = overlays.has('ema');
+  const showChannel = overlays.has('kc');
+  const values = bars.flatMap((bar) => [
+    bar.high, bar.low,
+    ...(showChannel ? [bar.upper, bar.lower] : []),
+    ...(showEma ? [bar.ema5, bar.ema10, bar.ema20, bar.ema50] : []),
+  ]);
+  values.push(...levels.map((level) => level[1]));
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const margin = (max - min) * 0.085 || 1;
+  const low = min - margin;
+  const high = max + margin;
+  const plot = axis({ width, height, count: bars.length, low, high });
+
+  dateGrid(ctx, plot, bars, true);
+  for (let tick = 0; tick <= 5; tick++) {
+    const value = low + (high - low) * tick / 5;
+    const y = plot.y(value);
+    line(ctx, plot.left, y, plot.right, y, color.grid);
+    if (levels.every(([, price]) => Math.abs(plot.y(price) - y) > 14)) label(ctx, fmt(value), plot.right + 8, y);
+  }
+
+  if (showChannel) {
+    ctx.beginPath();
+    bars.forEach((bar, index) => ctx.lineTo(plot.x(index), plot.y(bar.upper)));
+    for (let index = bars.length - 1; index >= 0; index--) ctx.lineTo(plot.x(index), plot.y(bars[index].lower));
+    ctx.closePath();
+    ctx.fillStyle = color.channelFill;
+    ctx.fill();
+    for (const key of ['upper', 'lower']) trend(ctx, bars, plot, (bar) => bar[key], color.kc);
+  }
+
+  const candleWidth = Math.max(1, Math.min(9, plot.step * 0.66));
+  bars.forEach((bar, index) => {
+    const x = plot.x(index);
+    const fill = bar.close >= bar.open ? color.up : color.down;
+    line(ctx, x, plot.y(bar.high), x, plot.y(bar.low), fill);
+    ctx.fillStyle = fill;
+    ctx.fillRect(x - candleWidth / 2, Math.min(plot.y(bar.open), plot.y(bar.close)), candleWidth, Math.max(1, Math.abs(plot.y(bar.open) - plot.y(bar.close))));
+  });
+
+  if (showEma || showChannel) trend(ctx, bars, plot, (bar) => bar.ema20, color.ema20);
+  if (showEma) {
+    for (const key of ['ema50', 'ema10', 'ema5']) trend(ctx, bars, plot, (bar) => bar[key], color[key]);
+  }
+
+  let previousY = 0;
+  for (const [name, value, stroke] of levels.sort((a, b) => b[1] - a[1])) {
+    const y = plot.y(value);
+    line(ctx, plot.left, y, plot.right, y, stroke, [4, 5]);
+    const labelY = Math.max(y, previousY + 18);
+    const text = fmt(value);
+    const width = ctx.measureText(text).width + 10;
+    ctx.fillStyle = stroke;
+    ctx.beginPath();
+    ctx.roundRect(plot.right + 3, labelY - 8, width, 16, 3);
+    ctx.fill();
+    label(ctx, text, plot.right + 8, labelY, '#fff');
+    if (name === 'Target' && plot.step > 4) label(ctx, name, plot.left + 3, y - 10, stroke);
+    previousY = labelY;
+  }
+  if (selectedIndex !== null) {
+    const x = plot.x(selectedIndex);
+    line(ctx, x, plot.top, x, plot.bottom, color.crosshair, [3, 4]);
+    const y = plot.y(bars[selectedIndex].close);
+    line(ctx, plot.left, y, plot.right, y, color.crosshair, [3, 4]);
+  }
+  return plot;
+}
+
+function renderPane(canvas, bars, mode, selectedIndex) {
+  const { ctx, width, height } = surface(canvas);
+  const isVolume = mode === 'volume';
+  const isAdx = mode === 'adx';
+  const macdValues = bars.flatMap((bar) => bar.week ? [bar.week.macd, bar.week.signal, bar.week.histogram] : []);
+  const low = isVolume || isAdx ? 0 : Math.min(-0.01, ...macdValues) * 1.15;
+  const high = isVolume ? Math.max(...bars.map((bar) => bar.volume)) * 1.16
+    : isAdx ? Math.max(45, ...bars.flatMap((bar) => [bar.adx, bar.plus, bar.minus])) * 1.12
+      : Math.max(0.01, ...macdValues) * 1.15;
+  const plot = axis({ width, height, count: bars.length, low, high, top: 29, bottom: 25 });
+  dateGrid(ctx, plot, bars, true);
+  for (let tick = 0; tick <= 2; tick++) {
+    const value = low + (high - low) * tick / 2;
+    const y = plot.y(value);
+    line(ctx, plot.left, y, plot.right, y, color.grid);
+    label(ctx, isVolume ? `${(value / 1e6).toFixed(0)}M` : value.toFixed(1), plot.right + 8, y);
+  }
+  const hintedIndex = selectedIndex ?? bars.length - 1;
+  const bar = bars[hintedIndex];
+  if (isAdx) {
+    for (const [key, name, stroke, x] of [['adx', 'ADX', color.ema10, 13], ['plus', '+DI', color.up, 103], ['minus', '−DI', color.down, 185]]) {
+      trend(ctx, bars, plot, (bar) => bar[key], stroke);
+      label(ctx, `${name} ${bar[key].toFixed(1)}`, x, 13, stroke);
+    }
+  } else {
+    const zero = plot.y(0);
+    const barWidth = Math.max(1, Math.min(9, plot.step * 0.63));
+    bars.forEach((item, index) => {
+      const value = isVolume ? item.volume : item.week?.histogram;
+      if (!Number.isFinite(value)) return;
+      const up = isVolume ? item.close >= item.open : value >= 0;
+      ctx.fillStyle = up ? color.upFill : color.downFill;
+      const y = plot.y(value);
+      ctx.fillRect(plot.x(index) - barWidth / 2, Math.min(y, zero), barWidth, Math.max(1, Math.abs(y - zero)));
+    });
+    if (isVolume) label(ctx, `Vol ${(bar.volume / 1e6).toFixed(2)}M`, 13, 13);
+    else if (bar.week) {
+      trend(ctx, bars, plot, (bar) => bar.week?.macd, color.ema5);
+      trend(ctx, bars, plot, (bar) => bar.week?.signal, color.ema10);
+      label(ctx, `MACD ${bar.week.macd.toFixed(2)}`, 13, 13, color.ema5);
+      label(ctx, `慢線 ${bar.week.signal.toFixed(2)}`, 135, 13, color.ema10);
+    }
+  }
+  if (selectedIndex !== null) line(ctx, plot.x(selectedIndex), plot.top, plot.x(selectedIndex), plot.bottom, color.crosshair, [3, 4]);
+}
+
+export function createCharts(price, indicator, info) {
+  let data;
+  let plot;
+  let selectedIndex = null;
+  function render() {
+    if (!data || !price.clientWidth) return;
+    const { stock, bars, overlays, mode, format } = data;
+    const bar = bars[selectedIndex ?? bars.length - 1];
+    info.textContent = `${bar.date}　O ${format(bar.open)}　H ${format(bar.high)}　L ${format(bar.low)}　C ${format(bar.close)}`;
+    plot = renderPrice(price, bars, stock, overlays, selectedIndex, format);
+    renderPane(indicator, bars, mode, selectedIndex);
+  }
+  for (const canvas of [price, indicator]) {
+    canvas.addEventListener('pointermove', (event) => {
+      if (!plot) return;
+      const x = event.clientX - canvas.getBoundingClientRect().left;
+      const index = Math.floor((x - plot.left) / plot.step);
+      const next = index >= 0 && index < data.bars.length ? index : null;
+      if (next !== selectedIndex) { selectedIndex = next; render(); }
+    });
+    canvas.addEventListener('pointerleave', () => { selectedIndex = null; render(); });
+  }
+  const observer = new ResizeObserver(render);
+  observer.observe(price);
+  return (next) => { data = next; selectedIndex = null; render(); };
+}
